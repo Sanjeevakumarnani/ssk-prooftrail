@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SSK ProofTrail — autonomous security testing, every finding keeps its receipt</title>
+<meta name="description" content="SSK ProofTrail by Suguru Sanjeeva Kumar: an autonomous security testing console with dual asset/exploration graphs, evidence-bound findings, approvals, budgets and real passive checks.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SSK ProofTrail — every finding keeps its receipt">
+<meta property="og:description" content="Autonomous security testing console: authorization gate, dual graphs, evidence-bound findings, approvals, budgets and real passive checks.">
+<meta property="og:url" content="https://ssk-prooftrail.vercel.app/">
+<meta property="og:image" content="https://ssk-prooftrail.vercel.app/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23141210'/%3E%3Ctext x='32' y='44' font-family='monospace' font-size='34' font-weight='bold' fill='%23F6F1E7' text-anchor='middle'%3EP%3C/text%3E%3Ccircle cx='50' cy='14' r='7' fill='%23D92B1F'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to console</a>
+<header class="masthead">
+  <div class="mast-left">
+    <div class="wordmark">SSK&nbsp;PROOF<span class="wm-red">TRAIL</span><span class="wm-stamp" aria-hidden="true">EVIDENCE&nbsp;KEPT</span></div>
+    <p class="tagline">Autonomous security testing where <em>every finding keeps its receipt.</em></p>
+  </div>
+  <div class="mast-right">
+    <div class="mast-meta mono">LAB ENGINE · SIMULATED EXECUTION<br>REAL PASSIVE CHECKS · REAL WORKFLOW</div>
+    <div class="mast-actions">
+      <button id="btn-palette" class="btn ghost" title="Command palette (Ctrl+K)">⌘K&nbsp; Commands</button>
+      <button id="btn-theme" class="btn ghost" title="Toggle theme">◐ Theme</button>
+      <button id="btn-new" class="btn solid">+ New task</button>
+    </div>
+  </div>
+</header>
+
+<nav class="tabbar" aria-label="Console views">
+  <button data-view="dashboard" class="tab active">Dashboard</button>
+  <button data-view="trail" class="tab">Trail graph</button>
+  <button data-view="assets" class="tab">Asset graph</button>
+  <button data-view="findings" class="tab">Findings <span id="tab-findings-count" class="tab-count"></span></button>
+  <button data-view="approvals" class="tab">Approvals <span id="tab-approvals-count" class="tab-count alert"></span></button>
+  <button data-view="traffic" class="tab">Traffic</button>
+  <button data-view="report" class="tab">Report</button>
+</nav>
+
+<main id="main">
+  <!-- DASHBOARD -->
+  <section id="view-dashboard" class="view active">
+    <div class="dash-grid">
+      <div class="dash-main">
+        <h1 class="big-head">No claim<br>without a <span class="serif-i">receipt.</span></h1>
+        <p class="lede">A planner splits your goal into intents. Workers execute them. Everything tried, found and decided is written into two linked graphs — what exists, and what was done to prove it. Risky steps wait for your stamp.</p>
+        <div id="dash-stats" class="stat-strip"></div>
+        <h2 class="sec-title">Tasks <span class="sec-note">— click to open in the console</span></h2>
+        <div id="task-list"></div>
+      </div>
+      <aside class="dash-side">
+        <div class="receipt" id="severity-receipt"></div>
+        <div class="receipt" id="activity-receipt"></div>
+        <div class="receipt gate-note">
+          <div class="receipt-head">AUTHORIZATION GATE</div>
+          <p>ProofTrail refuses to create a task without a target, an explicit ownership / written-permission confirmation, and scope rules. Deny-listed hosts and paths are never touched by the engine.</p>
+          <p class="mono small">Passive checks run live in your browser (DNS-over-HTTPS, HTTPS timing, robots.txt, security.txt). Lab intents are simulated execution of the real workflow — labelled as such everywhere.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- TASK WORKSPACE SHELL (shared header for trail/assets/findings/approvals/traffic/report) -->
+  <div id="task-shell" hidden>
+    <div class="task-head">
+      <div>
+        <div class="mono small dim" id="task-kicker"></div>
+        <h2 id="task-title" class="task-title"></h2>
+        <div id="task-meta" class="mono small"></div>
+      </div>
+      <div class="engine-controls">
+        <button id="btn-run" class="btn solid">▶ Run</button>
+        <button id="btn-step" class="btn ghost">Step →</button>
+        <label class="mono small">Speed
+          <select id="sel-speed" aria-label="Engine speed">
+            <option value="1400">Calm</option>
+            <option value="800" selected>Standard</option>
+            <option value="350">Fast</option>
+          </select>
+        </label>
+        <button id="btn-realchecks" class="btn ghost" title="Re-run live passive checks">↻ Real checks</button>
+        <button id="btn-delete-task" class="btn danger-ghost">Delete task</button>
+      </div>
+    </div>
+    <div id="budget-strip" class="budget-strip"></div>
+  </div>
+
+  <section id="view-trail" class="view">
+    <div class="graph-wrap">
+      <div class="graph-main receipt-flat">
+        <div class="graph-head"><h3>Exploration graph</h3><span class="mono small dim">goal → intents → facts → findings · click any node</span></div>
+        <div id="trail-graph" class="graph-scroll"></div>
+      </div>
+      <aside class="graph-side">
+        <div class="receipt" id="node-detail"></div>
+        <div class="receipt">
+          <div class="receipt-head">LIVE EVENT LOG</div>
+          <div id="event-log" class="event-log mono"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="view-assets" class="view">
+    <div class="graph-wrap">
+      <div class="graph-main receipt-flat">
+        <div class="graph-head"><h3>Asset graph</h3><span class="mono small dim" id="coverage-note"></span></div>
+        <div id="asset-graph" class="graph-scroll"></div>
+      </div>
+      <aside class="graph-side">
+        <div class="receipt" id="asset-detail"></div>
+        <div class="receipt">
+          <div class="receipt-head">COVERAGE</div>
+          <div id="coverage-body"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="view-findings" class="view">
+    <div class="findings-tools">
+      <input id="find-search" type="search" placeholder="Search findings…  ( / )" aria-label="Search findings">
+      <select id="find-sev" aria-label="Filter by severity">
+        <option value="">All severities</option><option>critical</option><option>high</option><option>medium</option><option>low</option><option>info</option>
+      </select>
+      <select id="find-status" aria-label="Filter by status">
+        <option value="">All statuses</option><option>open</option><option>verified</option><option>fixed</option><option>false-positive</option>
+      </select>
+      <select id="find-sort" aria-label="Sort findings">
+        <option value="severity">Sort: severity</option><option value="newest">Sort: newest</option><option value="score">Sort: score</option>
+      </select>
+      <span id="find-count" class="mono small dim"></span>
+    </div>
+    <div id="findings-list"></div>
+  </section>
+
+  <section id="view-approvals" class="view">
+    <div class="two-col">
+      <div>
+        <h3 class="sec-title">Waiting for your stamp</h3>
+        <div id="approvals-list"></div>
+      </div>
+      <div>
+        <h3 class="sec-title">Audit trail</h3>
+        <div class="receipt"><div id="audit-list" class="audit-list mono"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-traffic" class="view">
+    <p class="mono small dim">Captured request / response pairs — lab engine traffic is simulated, real-check traffic is live from your browser. Click a row to inspect the pair.</p>
+    <div class="traffic-wrap">
+      <div id="traffic-table"></div>
+      <aside class="receipt" id="traffic-detail"></aside>
+    </div>
+  </section>
+
+  <section id="view-report" class="view">
+    <div class="report-actions">
+      <button id="btn-export-md" class="btn solid">↓ Download Markdown report</button>
+      <button id="btn-export-json" class="btn ghost">↓ Download JSON</button>
+      <button id="btn-copy-summary" class="btn ghost">Copy summary</button>
+    </div>
+    <div class="receipt report-receipt"><pre id="report-preview" class="mono"></pre></div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div>
+    <strong>SSK ProofTrail</strong> — built by <a href="https://www.ssksanjeevakumar.in" target="_blank" rel="noopener">Suguru Sanjeeva Kumar</a> ·
+    <a href="https://www.linkedin.com/in/ssksanjeevakumar" target="_blank" rel="noopener">LinkedIn</a>
+  </div>
+  <div class="mono small dim">Only test systems you own or have written permission to test. Lab engine = simulated execution, real workflow. Shortcuts: N new · R run/pause · / search · 1–7 views · Ctrl+K commands · ? help</div>
+</footer>
+
+<!-- NEW TASK MODAL -->
+<div id="modal-backdrop" class="backdrop" hidden>
+  <div class="modal receipt" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="receipt-head" id="modal-title">NEW TASK — AUTHORIZATION FIRST</div>
+    <form id="task-form" novalidate>
+      <label>Goal
+        <input name="goal" required placeholder="e.g. Prove whether the login surface can be bypassed" autocomplete="off">
+      </label>
+      <label>Target domain
+        <input name="target" required placeholder="example.com" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="form-row">
+        <label>Intensity
+          <select name="intensity"><option value="gentle">Gentle — passive only</option><option value="standard" selected>Standard</option><option value="deep">Deep</option></select>
+        </label>
+        <label>Approval mode
+          <select name="approvalMode"><option value="ask" selected>Ask me before risky steps</option><option value="auto">Auto (within scope)</option></select>
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Max steps <input name="maxSteps" type="number" min="4" max="60" value="24"></label>
+        <label>Token budget <input name="maxTokens" type="number" min="1000" step="1000" value="60000"></label>
+      </div>
+      <label>Allowed hosts / paths (comma separated, blank = target only)
+        <input name="allowed" placeholder="example.com, app.example.com, /api/*" autocomplete="off" spellcheck="false">
+      </label>
+      <label>Deny list — never touch (comma separated)
+        <input name="deny" placeholder="admin.example.com, /billing/*" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="gate-check">
+        <input type="checkbox" name="confirmed">
+        <span><strong>I own this target or have written permission to test it.</strong> I understand ProofTrail's lab engine simulates execution, its passive checks query the target live from my browser, and I am responsible for staying inside my authorization.</span>
+      </label>
+      <p id="form-error" class="form-error mono" role="alert"></p>
+      <div class="form-actions">
+        <button type="button" id="btn-cancel-task" class="btn ghost">Cancel</button>
+        <button type="submit" class="btn solid">Stamp &amp; create task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- COMMAND PALETTE -->
+<div id="palette-backdrop" class="backdrop" hidden>
+  <div class="palette receipt" role="dialog" aria-modal="true" aria-label="Command palette">
+    <input id="palette-input" type="text" placeholder="Jump to a task, finding, view or action…" autocomplete="off">
+    <div id="palette-results"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast mono" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
